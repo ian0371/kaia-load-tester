@@ -120,7 +120,7 @@ func (a *AccGroup) GetValidAccGrp() []*Account {
 	return accGrp
 }
 
-func (a *AccGroup) DeployTestContracts(tcList []string, localReservoir *Account, gCli clipool.Client, chargeValue *big.Int, maxConcurrency int) {
+func (a *AccGroup) DeployTestContracts(tcList []string, localReservoir *Account, gCli *clipool.ClientMux, chargeValue *big.Int, maxConcurrency int) {
 	inTheTcList := func(testNames []string) bool {
 		for _, tcName := range tcList {
 			for _, target := range testNames {

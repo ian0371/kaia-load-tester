@@ -262,7 +262,7 @@ func NewKaiaMultisigAccount(id int) *Account {
 	return &tAcc
 }
 
-func UnlockAccount(c clipool.Client, addr common.Address, pwd string) {
+func UnlockAccount(c *clipool.ClientMux, addr common.Address, pwd string) {
 	ctx := context.Background()
 	defer ctx.Done()
 
@@ -285,7 +285,7 @@ func (acc *Account) GetPrivateKey() string {
 	return acc.key[0]
 }
 
-func (acc *Account) GetNonce(c clipool.Client) uint64 {
+func (acc *Account) GetNonce(c *clipool.ClientMux) uint64 {
 	if acc.nonce != 0 {
 		return acc.nonce
 	}
@@ -301,7 +301,7 @@ func (acc *Account) GetNonce(c clipool.Client) uint64 {
 	return acc.nonce
 }
 
-func (acc *Account) GetNonceFromBlock(c clipool.Client) uint64 {
+func (acc *Account) GetNonceFromBlock(c *clipool.ClientMux) uint64 {
 	ctx := context.Background()
 	nonce, err := c.NonceAt(ctx, acc.GetAddress(), nil)
 	if err != nil {
@@ -319,12 +319,7 @@ func (acc *Account) UpdateNonce() {
 	acc.nonce++
 }
 
-func (a *Account) GetReceipt(c clipool.Client, txHash common.Hash) (*types.Receipt, error) {
-	ctx := context.Background()
-	return c.TransactionReceipt(ctx, txHash)
-}
-
-func (a *Account) GetBalance(c clipool.Client) (*big.Int, error) {
+func (a *Account) GetBalance(c *clipool.ClientMux) (*big.Int, error) {
 	ctx := context.Background()
 	balance, err := c.BalanceAt(ctx, a.GetAddress(), nil)
 	if err != nil {
@@ -333,12 +328,12 @@ func (a *Account) GetBalance(c clipool.Client) (*big.Int, error) {
 	return balance, err
 }
 
-func (self *Account) TransferSignedTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferSignedTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	tx, gasPrice, err := self.TransferSignedTxReturnTx(true, c, to, value)
 	return tx.Hash(), gasPrice, err
 }
 
-func (self *Account) TransferSignedTxWithGuaranteeRetry(c clipool.Client, to *Account, value *big.Int) *types.Transaction {
+func (self *Account) TransferSignedTxWithGuaranteeRetry(c *clipool.ClientMux, to *Account, value *big.Int) *types.Transaction {
 	var (
 		err    error
 		lastTx *types.Transaction
@@ -367,12 +362,12 @@ func (self *Account) TransferSignedTxWithGuaranteeRetry(c clipool.Client, to *Ac
 	return lastTx
 }
 
-func (self *Account) TransferSignedTxWithoutLock(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferSignedTxWithoutLock(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	tx, gasPrice, err := self.TransferSignedTxReturnTx(false, c, to, value)
 	return tx.Hash(), gasPrice, err
 }
 
-func (self *Account) TransferSignedTxReturnTx(withLock bool, c clipool.Client, to *Account, value *big.Int) (*types.Transaction, *big.Int, error) {
+func (self *Account) TransferSignedTxReturnTx(withLock bool, c *clipool.ClientMux, to *Account, value *big.Int) (*types.Transaction, *big.Int, error) {
 	if withLock {
 		self.mutex.Lock()
 		defer self.mutex.Unlock()
@@ -417,7 +412,7 @@ func (self *Account) TransferSignedTxReturnTx(withLock bool, c clipool.Client, t
 	return signTx, gasPrice, nil
 }
 
-func (self *Account) TransferNewValueTransferWithCancelTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewValueTransferWithCancelTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -482,7 +477,7 @@ func (self *Account) TransferNewValueTransferWithCancelTx(c clipool.Client, to *
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewValueTransferTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewValueTransferTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -525,7 +520,7 @@ func (self *Account) TransferNewValueTransferTx(c clipool.Client, to *Account, v
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewFeeDelegatedValueTransferTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewFeeDelegatedValueTransferTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -574,7 +569,7 @@ func (self *Account) TransferNewFeeDelegatedValueTransferTx(c clipool.Client, to
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewFeeDelegatedValueTransferWithRatioTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewFeeDelegatedValueTransferWithRatioTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -624,7 +619,7 @@ func (self *Account) TransferNewFeeDelegatedValueTransferWithRatioTx(c clipool.C
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewValueTransferMemoTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewValueTransferMemoTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -675,7 +670,7 @@ func randInt(min int, max int) int {
 
 // increase memo size from 5 bytes to between 50 bytes and 2,000 bytes
 
-func (self *Account) TransferNewValueTransferBigRandomStringMemoTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewValueTransferBigRandomStringMemoTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 	minBytes := 50
 	maxBytes := 2000
@@ -724,7 +719,7 @@ func (self *Account) TransferNewValueTransferBigRandomStringMemoTx(c clipool.Cli
 }
 
 // create 200 strings of memo
-func (self *Account) TransferNewValueTransferSmallMemoTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewValueTransferSmallMemoTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 	length := 200
 
@@ -772,7 +767,7 @@ func (self *Account) TransferNewValueTransferSmallMemoTx(c clipool.Client, to *A
 }
 
 // create 2000 strings of memo
-func (self *Account) TransferNewValueTransferLargeMemoTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewValueTransferLargeMemoTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 	length := 2000
 
@@ -819,7 +814,7 @@ func (self *Account) TransferNewValueTransferLargeMemoTx(c clipool.Client, to *A
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewFeeDelegatedValueTransferMemoTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewFeeDelegatedValueTransferMemoTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -870,7 +865,7 @@ func (self *Account) TransferNewFeeDelegatedValueTransferMemoTx(c clipool.Client
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewFeeDelegatedValueTransferMemoWithRatioTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewFeeDelegatedValueTransferMemoWithRatioTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -922,7 +917,7 @@ func (self *Account) TransferNewFeeDelegatedValueTransferMemoWithRatioTx(c clipo
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewAccountCreationTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewAccountCreationTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -967,7 +962,7 @@ func (self *Account) TransferNewAccountCreationTx(c clipool.Client, to *Account,
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewAccountUpdateTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewAccountUpdateTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1009,7 +1004,7 @@ func (self *Account) TransferNewAccountUpdateTx(c clipool.Client, to *Account, v
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewFeeDelegatedAccountUpdateTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewFeeDelegatedAccountUpdateTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1057,7 +1052,7 @@ func (self *Account) TransferNewFeeDelegatedAccountUpdateTx(c clipool.Client, to
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewFeeDelegatedAccountUpdateWithRatioTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewFeeDelegatedAccountUpdateWithRatioTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1106,7 +1101,7 @@ func (self *Account) TransferNewFeeDelegatedAccountUpdateWithRatioTx(c clipool.C
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewSmartContractDeployTx(c clipool.Client, to *Account, value *big.Int, data []byte) (common.Address, *types.Transaction, *big.Int, error) {
+func (self *Account) TransferNewSmartContractDeployTx(c *clipool.ClientMux, to *Account, value *big.Int, data []byte) (common.Address, *types.Transaction, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1153,7 +1148,7 @@ func (self *Account) TransferNewSmartContractDeployTx(c clipool.Client, to *Acco
 	return contractAddr, tx, gasPrice, nil
 }
 
-func (self *Account) TransferNewFeeDelegatedSmartContractDeployTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewFeeDelegatedSmartContractDeployTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1207,7 +1202,7 @@ func (self *Account) TransferNewFeeDelegatedSmartContractDeployTx(c clipool.Clie
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewFeeDelegatedSmartContractDeployWithRatioTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewFeeDelegatedSmartContractDeployWithRatioTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1272,7 +1267,7 @@ func randomString(n int) string {
 	return string(b)
 }
 
-func (self *Account) ExecuteStorageTrieStore(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) ExecuteStorageTrieStore(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	r = rand.New(rand.NewSource(time.Now().UnixNano()))
@@ -1332,7 +1327,7 @@ func (self *Account) ExecuteStorageTrieStore(c clipool.Client, to *Account, valu
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewSmartContractExecutionTx(c clipool.Client, to *Account, value *big.Int, data []byte) (*types.Transaction, *big.Int, error) {
+func (self *Account) TransferNewSmartContractExecutionTx(c *clipool.ClientMux, to *Account, value *big.Int, data []byte) (*types.Transaction, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1376,7 +1371,7 @@ func (self *Account) TransferNewSmartContractExecutionTx(c clipool.Client, to *A
 	return tx, gasPrice, nil
 }
 
-func (self *Account) TransferNewFeeDelegatedSmartContractExecutionTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewFeeDelegatedSmartContractExecutionTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1437,7 +1432,7 @@ func (self *Account) TransferNewFeeDelegatedSmartContractExecutionTx(c clipool.C
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewFeeDelegatedSmartContractExecutionWithRatioTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewFeeDelegatedSmartContractExecutionWithRatioTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1499,7 +1494,7 @@ func (self *Account) TransferNewFeeDelegatedSmartContractExecutionWithRatioTx(c 
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewCancelTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewCancelTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1540,7 +1535,7 @@ func (self *Account) TransferNewCancelTx(c clipool.Client, to *Account, value *b
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewFeeDelegatedCancelTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewFeeDelegatedCancelTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1587,7 +1582,7 @@ func (self *Account) TransferNewFeeDelegatedCancelTx(c clipool.Client, to *Accou
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewFeeDelegatedCancelWithRatioTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewFeeDelegatedCancelWithRatioTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1635,7 +1630,7 @@ func (self *Account) TransferNewFeeDelegatedCancelWithRatioTx(c clipool.Client, 
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewEthereumAccessListTx(c clipool.Client, to *Account, value *big.Int, input []byte) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewEthereumAccessListTx(c *clipool.ClientMux, to *Account, value *big.Int, input []byte) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1697,7 +1692,7 @@ func (self *Account) TransferNewEthereumAccessListTx(c clipool.Client, to *Accou
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewEthereumDynamicFeeTx(c clipool.Client, to *Account, value *big.Int, input []byte) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewEthereumDynamicFeeTx(c *clipool.ClientMux, to *Account, value *big.Int, input []byte) (common.Hash, *big.Int, error) {
 	ctx := context.Background() //context.WithTimeout(context.Background(), 100*time.Second)
 
 	self.mutex.Lock()
@@ -1760,7 +1755,7 @@ func (self *Account) TransferNewEthereumDynamicFeeTx(c clipool.Client, to *Accou
 	return hash, gasPrice, nil
 }
 
-func (self *Account) TransferNewLegacyTxWithEth(c clipool.Client, endpoint string, to *Account, value *big.Int, input string, exePath string) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewLegacyTxWithEth(c *clipool.ClientMux, endpoint string, to *Account, value *big.Int, input string, exePath string) (common.Hash, *big.Int, error) {
 	self.mutex.Lock()
 	defer self.mutex.Unlock()
 
@@ -1810,7 +1805,7 @@ func (self *Account) TransferNewLegacyTxWithEth(c clipool.Client, endpoint strin
 }
 
 // This function is responsible for sending both Gasless Approve Transactions and Gasless Swap Transactions.
-func (self *Account) TransferNewGaslessTx(c clipool.Client, endpoint string, testToken, gsr *Account) (common.Hash, common.Hash, *big.Int, error) {
+func (self *Account) TransferNewGaslessTx(c *clipool.ClientMux, endpoint string, testToken, gsr *Account) (common.Hash, common.Hash, *big.Int, error) {
 	self.mutex.Lock()
 	defer self.mutex.Unlock()
 
@@ -1881,7 +1876,7 @@ func (self *Account) TransferNewGaslessTx(c clipool.Client, endpoint string, tes
 
 // This function is responsible for sending only Gasless Approve Transactions.
 // This function won't increase nonce.
-func (self *Account) TransferNewGaslessApproveTx(c clipool.Client, endpoint string, testToken, gsr *Account) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewGaslessApproveTx(c *clipool.ClientMux, endpoint string, testToken, gsr *Account) (common.Hash, *big.Int, error) {
 	self.mutex.Lock()
 	defer self.mutex.Unlock()
 
@@ -1923,7 +1918,7 @@ func (self *Account) TransferNewGaslessApproveTx(c clipool.Client, endpoint stri
 	return approveTx.Hash(), suggestedGasPrice, nil
 }
 
-func (self *Account) TransferNewEthAccessListTxWithEth(c clipool.Client, endpoint string, to *Account, value *big.Int, input string, exePath string) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewEthAccessListTxWithEth(c *clipool.ClientMux, endpoint string, to *Account, value *big.Int, input string, exePath string) (common.Hash, *big.Int, error) {
 	self.mutex.Lock()
 	defer self.mutex.Unlock()
 
@@ -1972,7 +1967,7 @@ func (self *Account) TransferNewEthAccessListTxWithEth(c clipool.Client, endpoin
 	return common.HexToHash(strResult), gasPrice, nil
 }
 
-func (self *Account) TransferNewEthDynamicFeeTxWithEth(c clipool.Client, endpoint string, to *Account, value *big.Int, input string, exePath string) (common.Hash, *big.Int, error) {
+func (self *Account) TransferNewEthDynamicFeeTxWithEth(c *clipool.ClientMux, endpoint string, to *Account, value *big.Int, input string, exePath string) (common.Hash, *big.Int, error) {
 	self.mutex.Lock()
 	defer self.mutex.Unlock()
 
@@ -2022,7 +2017,7 @@ func (self *Account) TransferNewEthDynamicFeeTxWithEth(c clipool.Client, endpoin
 	return common.HexToHash(strResult), gasPrice, nil
 }
 
-func (self *Account) TransferUnsignedTx(c clipool.Client, to *Account, value *big.Int) (common.Hash, error) {
+func (self *Account) TransferUnsignedTx(c *clipool.ClientMux, to *Account, value *big.Int) (common.Hash, error) {
 	ctx := context.Background()
 
 	fromAddr := self.GetAddress()
@@ -2047,7 +2042,7 @@ func (self *Account) TransferUnsignedTx(c clipool.Client, to *Account, value *bi
 
 // SmartContractDeployWithGuaranteeRetry deploys only one smart contract among the slaves.
 // It the contract is already deployed by other slave, it just calculates the address of the contract.
-func (self *Account) SmartContractDeployWithGuaranteeRetry(gCli clipool.Client, byteCode []byte, contractName string) *Account {
+func (self *Account) SmartContractDeployWithGuaranteeRetry(gCli *clipool.ClientMux, byteCode []byte, contractName string) *Account {
 	log.Println(contractName, "deployer", self.address.String())
 
 	var (
@@ -2083,7 +2078,7 @@ func (self *Account) SmartContractDeployWithGuaranteeRetry(gCli clipool.Client, 
 }
 
 // TODO-kaia-load-tester: unify Retry functions into one function
-func (a *Account) SmartContractExecutionWithGuaranteeRetry(gCli clipool.Client, to *Account, data []byte) {
+func (a *Account) SmartContractExecutionWithGuaranteeRetry(gCli *clipool.ClientMux, to *Account, data []byte) {
 	var (
 		err    error
 		lastTx *types.Transaction
@@ -2108,7 +2103,7 @@ func (a *Account) SmartContractExecutionWithGuaranteeRetry(gCli clipool.Client, 
 	}
 }
 
-func (a *Account) TryRunTxSendFunctionWithGuaranteeRetry(gCli clipool.Client, allowedErrors []error, txSendFunc func(gCli clipool.Client, sender *Account) (*types.Transaction, error)) {
+func (a *Account) TryRunTxSendFunctionWithGuaranteeRetry(gCli *clipool.ClientMux, allowedErrors []error, txSendFunc func(gCli *clipool.ClientMux, sender *Account) (*types.Transaction, error)) {
 	var (
 		err    error
 		lastTx *types.Transaction
@@ -2141,7 +2136,7 @@ func (a *Account) TryRunTxSendFunctionWithGuaranteeRetry(gCli clipool.Client, al
 	}
 }
 
-func (a *Account) CheckBalance(expectedBalance *big.Int, cli clipool.Client) error {
+func (a *Account) CheckBalance(expectedBalance *big.Int, cli *clipool.ClientMux) error {
 	balance, _ := a.GetBalance(cli)
 	if balance.Cmp(expectedBalance) != 0 {
 		fmt.Println(a.address.String() + " expected : " + expectedBalance.Text(10) + " actual : " + balance.Text(10))

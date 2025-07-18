@@ -5,7 +5,7 @@ import (
 	"log"
 	"math/big"
 
-	"github.com/kaiachain/kaia/client"
+	"github.com/kaiachain/kaia-load-tester/klayslave/clipool"
 )
 
 // AccList defines the enum for accList
@@ -120,7 +120,7 @@ func (a *AccGroup) GetValidAccGrp() []*Account {
 	return accGrp
 }
 
-func (a *AccGroup) DeployTestContracts(tcList []string, localReservoir *Account, gCli *client.Client, chargeValue *big.Int, maxConcurrency int) {
+func (a *AccGroup) DeployTestContracts(tcList []string, localReservoir *Account, gCli clipool.Client, chargeValue *big.Int, maxConcurrency int) {
 	inTheTcList := func(testNames []string) bool {
 		for _, tcName := range tcList {
 			for _, target := range testNames {

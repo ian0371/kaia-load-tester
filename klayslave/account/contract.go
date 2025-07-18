@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kaiachain/kaia-load-tester/klayslave/clipool"
 	"github.com/kaiachain/kaia/accounts/abi"
 	"github.com/kaiachain/kaia/accounts/abi/bind"
 	"github.com/kaiachain/kaia/blockchain"
 	"github.com/kaiachain/kaia/blockchain/system"
 	"github.com/kaiachain/kaia/blockchain/types"
-	"github.com/kaiachain/kaia/client"
 	"github.com/kaiachain/kaia/common"
 	uniswapFactoryContracts "github.com/kaiachain/kaia/contracts/contracts/libs/uniswap/factory"
 	uniswapRouterContracts "github.com/kaiachain/kaia/contracts/contracts/libs/uniswap/router"
@@ -49,8 +49,8 @@ type TestContractInfo struct {
 	contractName                    string
 	GenData                         func(addr common.Address, value *big.Int) []byte
 	GetBytecodeWithConstructorParam func(bin []byte, contracts []*Account, deployer *Account) []byte
-	ShouldDeploy                    func(gCli *client.Client, deployer *Account) bool
-	GetAddress                      func(gCli *client.Client, deployer *Account) common.Address
+	ShouldDeploy                    func(gCli clipool.Client, deployer *Account) bool
+	GetAddress                      func(gCli clipool.Client, deployer *Account) common.Address
 }
 
 // TestContractInfos stores some dedicated and fixed private key used to deploy a smart contracts for TCs.
@@ -295,7 +295,7 @@ func createGaslessSwapRouterContractInfo() TestContractInfo {
 	}
 }
 
-func IsGSRExistInRegistry(gCli *client.Client) bool {
+func IsGSRExistInRegistry(gCli clipool.Client) bool {
 	return getGSRAddressInRegistry(gCli, nil) != common.Address{}
 }
 
@@ -311,7 +311,7 @@ func GetInitialLiquidity() *big.Int {
 // 5. Add liquidity (from GSRSetupManager, nonce4)
 // 6. Add token to GSR (from GaslessSwapRouterDeployer, nonce1)
 // Each nonce is fixed, and if that nonce is used, the setup is considered complete and is skipped.
-func SetupLiquidity(gCli *client.Client, accGrp *AccGroup) {
+func SetupLiquidity(gCli clipool.Client, accGrp *AccGroup) {
 	log.Printf("SetupLiquidity started...")
 	/* ------------- contract initialization  ------------- */
 	var (
@@ -345,7 +345,7 @@ func SetupLiquidity(gCli *client.Client, accGrp *AccGroup) {
 	}
 
 	/* ------------- create pair ------------- */
-	GSRSetupManager.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{blockchain.ErrNonceTooLow}, func(_ *client.Client, sender *Account) (*types.Transaction, error) {
+	GSRSetupManager.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{blockchain.ErrNonceTooLow}, func(_ clipool.Client, sender *Account) (*types.Transaction, error) {
 		transactOpts := bind.NewKeyedTransactor(sender.privateKey[0])
 		transactOpts.Nonce = big.NewInt(0)
 		transactOpts.GasLimit = 3000000
@@ -354,7 +354,7 @@ func SetupLiquidity(gCli *client.Client, accGrp *AccGroup) {
 	})
 
 	/* ------------- deposit ------------- */
-	GSRSetupManager.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{blockchain.ErrNonceTooLow}, func(_ *client.Client, sender *Account) (*types.Transaction, error) {
+	GSRSetupManager.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{blockchain.ErrNonceTooLow}, func(_ clipool.Client, sender *Account) (*types.Transaction, error) {
 		transactOpts := bind.NewKeyedTransactor(sender.privateKey[0])
 		transactOpts.Nonce = big.NewInt(1)
 		transactOpts.Value = initialLiquidity
@@ -364,7 +364,7 @@ func SetupLiquidity(gCli *client.Client, accGrp *AccGroup) {
 	})
 
 	/* ------------- approve(TestToken) ------------- */
-	GSRSetupManager.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{blockchain.ErrNonceTooLow}, func(_ *client.Client, sender *Account) (*types.Transaction, error) {
+	GSRSetupManager.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{blockchain.ErrNonceTooLow}, func(_ clipool.Client, sender *Account) (*types.Transaction, error) {
 		// The nonce for GaslessTokenDeployer is as is.
 		transactOpts := bind.NewKeyedTransactor(sender.privateKey[0])
 		transactOpts.Nonce = big.NewInt(2)
@@ -374,7 +374,7 @@ func SetupLiquidity(gCli *client.Client, accGrp *AccGroup) {
 	})
 
 	/* ------------- approve(WKAIA) ------------- */
-	GSRSetupManager.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{blockchain.ErrNonceTooLow}, func(_ *client.Client, sender *Account) (*types.Transaction, error) {
+	GSRSetupManager.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{blockchain.ErrNonceTooLow}, func(_ clipool.Client, sender *Account) (*types.Transaction, error) {
 		transactOpts := bind.NewKeyedTransactor(sender.privateKey[0])
 		transactOpts.Nonce = big.NewInt(3)
 		transactOpts.GasLimit = 3000000
@@ -383,7 +383,7 @@ func SetupLiquidity(gCli *client.Client, accGrp *AccGroup) {
 	})
 
 	/* ------------- add liquidity ------------- */
-	GSRSetupManager.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{blockchain.ErrNonceTooLow}, func(_ *client.Client, sender *Account) (*types.Transaction, error) {
+	GSRSetupManager.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{blockchain.ErrNonceTooLow}, func(_ clipool.Client, sender *Account) (*types.Transaction, error) {
 		transactOpts := bind.NewKeyedTransactor(sender.privateKey[0])
 		transactOpts.Nonce = big.NewInt(4)
 		transactOpts.GasLimit = 3000000
@@ -395,7 +395,7 @@ func SetupLiquidity(gCli *client.Client, accGrp *AccGroup) {
 
 	/* ------------- add token to gsr ------------- */
 	// Because the AddToken can be called by only the owner, need to use the deployer account.
-	GaslessSwapRouterDeployer.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{blockchain.ErrNonceTooLow}, func(_ *client.Client, sender *Account) (*types.Transaction, error) {
+	GaslessSwapRouterDeployer.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{blockchain.ErrNonceTooLow}, func(_ clipool.Client, sender *Account) (*types.Transaction, error) {
 		transactOpts := bind.NewKeyedTransactor(sender.privateKey[0])
 		transactOpts.Nonce = big.NewInt(1)
 		transactOpts.GasLimit = 3000000
@@ -408,7 +408,7 @@ func SetupLiquidity(gCli *client.Client, accGrp *AccGroup) {
 // RegisterGSR registers a GsrAddress from a globalReservoirAccount.
 // The GsrAddress is always 0x8a9af77d180CE8377437f82504f739bFe4074839 because it is determined that it is created by the nonce0 of GaslessSwapRouterDeployer.
 // Therefore, an address that conflicts with another slave will not be registered.
-func RegisterGSR(gCli *client.Client, accGrp *AccGroup, globalReservoirAccount *Account) {
+func RegisterGSR(gCli clipool.Client, accGrp *AccGroup, globalReservoirAccount *Account) {
 	log.Printf("RegisterGSR started...")
 	registry, err := kip149contract.NewRegistry(system.RegistryAddr, gCli)
 	if err != nil {
@@ -421,7 +421,7 @@ func RegisterGSR(gCli *client.Client, accGrp *AccGroup, globalReservoirAccount *
 	}
 
 	targetBlockNum := new(big.Int).Add(blockNum, big.NewInt(10))
-	globalReservoirAccount.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{}, func(_ *client.Client, sender *Account) (*types.Transaction, error) {
+	globalReservoirAccount.TryRunTxSendFunctionWithGuaranteeRetry(gCli, []error{}, func(_ clipool.Client, sender *Account) (*types.Transaction, error) {
 		transactOpts := bind.NewKeyedTransactor(sender.privateKey[0])
 		transactOpts.GasLimit = 3000000
 		return registry.Register(transactOpts, gaslessImpl.GaslessSwapRouterName, accGrp.contracts[ContractGaslessSwapRouter].address, targetBlockNum)
@@ -456,14 +456,14 @@ func returnBinAsIs(bin []byte, _ []*Account, _ *Account) []byte {
 	return bin
 }
 
-func getNonce0ContractAddress(_ *client.Client, deployer *Account) common.Address {
+func getNonce0ContractAddress(_ clipool.Client, deployer *Account) common.Address {
 	if deployer == nil {
 		return common.Address{}
 	}
 	return crypto.CreateAddress(deployer.GetAddress(), 0)
 }
 
-func isDeployerNonce0(gCli *client.Client, deployer *Account) bool {
+func isDeployerNonce0(gCli clipool.Client, deployer *Account) bool {
 	if deployer == nil {
 		return false
 	}
@@ -477,11 +477,11 @@ func isDeployerNonce0(gCli *client.Client, deployer *Account) bool {
 }
 
 // If the GSR is not deployed in the registry, and the deployer is nonce0, deploy the related GSR.
-func shouldDeployRelatedGSR(gCli *client.Client, deployer *Account) bool {
+func shouldDeployRelatedGSR(gCli clipool.Client, deployer *Account) bool {
 	return !IsGSRExistInRegistry(gCli) && isDeployerNonce0(gCli, deployer)
 }
 
-func getGSRAddressInRegistry(gCli *client.Client, _ *Account) common.Address {
+func getGSRAddressInRegistry(gCli clipool.Client, _ *Account) common.Address {
 	registry, err := kip149contract.NewRegistry(system.RegistryAddr, gCli)
 	if err != nil {
 		return common.Address{}
@@ -494,7 +494,7 @@ func getGSRAddressInRegistry(gCli *client.Client, _ *Account) common.Address {
 }
 
 // Gives priority to data obtained from the chain.
-func getGSRAddress(gCli *client.Client, _ *Account) common.Address {
+func getGSRAddress(gCli clipool.Client, _ *Account) common.Address {
 	addressExpectedFromDeployer := getNonce0ContractAddress(gCli, GaslessSwapRouterDeployer)
 	addr := getGSRAddressInRegistry(gCli, nil)
 	if addr != (common.Address{}) {
@@ -504,7 +504,7 @@ func getGSRAddress(gCli *client.Client, _ *Account) common.Address {
 }
 
 // Gives priority to data obtained from the chain.
-func getGaslessTokenAddress(gCli *client.Client, deployer *Account) common.Address {
+func getGaslessTokenAddress(gCli clipool.Client, deployer *Account) common.Address {
 	// If a supported token cannot be obtained from the registry, it will be assumed that the test token deployer has deployed it.
 	addressExpectedFromDeployer := getNonce0ContractAddress(gCli, GaslessTokenDeployer)
 	addr := getGSRAddress(gCli, GaslessSwapRouterDeployer)
@@ -530,7 +530,7 @@ func getGaslessTokenAddress(gCli *client.Client, deployer *Account) common.Addre
 var erc721PerformanceABI = `[{"constant":true,"inputs":[{"name":"interfaceId","type":"bytes4"}],"name":"supportsInterface","outputs":[{"name":"","type":"bool"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[],"name":"name","outputs":[{"name":"","type":"string"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[{"name":"tokenId","type":"uint256"}],"name":"getApproved","outputs":[{"name":"","type":"address"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"name":"to","type":"address"},{"name":"tokenId","type":"uint256"}],"name":"approve","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":false,"inputs":[{"name":"from","type":"address"},{"name":"to","type":"address"},{"name":"tokenId","type":"uint256"}],"name":"transferFrom","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":false,"inputs":[{"name":"from","type":"address"},{"name":"to","type":"address"},{"name":"tokenId","type":"uint256"}],"name":"safeTransferFrom","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":false,"inputs":[{"name":"to","type":"address"},{"name":"tokenId","type":"uint256"},{"name":"tokenURI","type":"string"}],"name":"mintWithTokenURI","outputs":[{"name":"","type":"bool"}],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[{"name":"tokenId","type":"uint256"}],"name":"ownerOf","outputs":[{"name":"","type":"address"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[{"name":"owner","type":"address"}],"name":"balanceOf","outputs":[{"name":"","type":"uint256"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"name":"_user","type":"address"},{"name":"_startID","type":"uint256"},{"name":"_endID","type":"uint256"}],"name":"registerBulk","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[],"name":"symbol","outputs":[{"name":"","type":"string"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":false,"inputs":[{"name":"to","type":"address"},{"name":"approved","type":"bool"}],"name":"setApprovalForAll","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":false,"inputs":[{"name":"from","type":"address"},{"name":"to","type":"address"},{"name":"tokenId","type":"uint256"},{"name":"_data","type":"bytes"}],"name":"safeTransferFrom","outputs":[],"payable":false,"stateMutability":"nonpayable","type":"function"},{"constant":true,"inputs":[{"name":"tokenId","type":"uint256"}],"name":"tokenURI","outputs":[{"name":"","type":"string"}],"payable":false,"stateMutability":"view","type":"function"},{"constant":true,"inputs":[{"name":"owner","type":"address"},{"name":"operator","type":"address"}],"name":"isApprovedForAll","outputs":[{"name":"","type":"bool"}],"payable":false,"stateMutability":"view","type":"function"},{"inputs":[{"name":"name","type":"string"},{"name":"symbol","type":"string"}],"payable":false,"stateMutability":"nonpayable","type":"constructor"},{"anonymous":false,"inputs":[{"indexed":true,"name":"from","type":"address"},{"indexed":true,"name":"to","type":"address"},{"indexed":true,"name":"tokenId","type":"uint256"}],"name":"Transfer","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"name":"owner","type":"address"},{"indexed":true,"name":"approved","type":"address"},{"indexed":true,"name":"tokenId","type":"uint256"}],"name":"Approval","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"name":"owner","type":"address"},{"indexed":true,"name":"operator","type":"address"},{"indexed":false,"name":"approved","type":"bool"}],"name":"ApprovalForAll","type":"event"}]`
 var ERC721Ledger map[common.Address]chan *big.Int // each index indicates ERC721 tokens, which the corresponding account in accGrp owns
 
-func (self *Account) MintERC721ToTestAccounts(c *client.Client, accGrp []*Account, smartContractAddr common.Address, numInitialTokensPerAccount int) {
+func (self *Account) MintERC721ToTestAccounts(c clipool.Client, accGrp []*Account, smartContractAddr common.Address, numInitialTokensPerAccount int) {
 	ERC721Ledger = make(map[common.Address]chan *big.Int)
 
 	// Initialize ERC721 ledger before minting
@@ -561,7 +561,7 @@ func (self *Account) MintERC721ToTestAccounts(c *client.Client, accGrp []*Accoun
 	log.Println("End MintERC721ToTestAccounts")
 }
 
-func (self *Account) mintERC721ToTestAccounts(c *client.Client, smartContractAddr common.Address, tokenRecipient *Account, startTokenId, endTokenId int64) (*types.Transaction, error) {
+func (self *Account) mintERC721ToTestAccounts(c clipool.Client, smartContractAddr common.Address, tokenRecipient *Account, startTokenId, endTokenId int64) (*types.Transaction, error) {
 	ctx := context.Background()
 
 	self.mutex.Lock()
@@ -623,7 +623,7 @@ func (self *Account) mintERC721ToTestAccounts(c *client.Client, smartContractAdd
 
 // TransferERC721 mints the nft for a test account. It is called before Init the tasks and after Init.
 // TODO-kaia-load-tester: use transfer~~ function instead impl it from zero.
-func (self *Account) TransferERC721(initialCharge bool, c *client.Client, tokenContractAddr common.Address, tokenRecipient *Account, tokenId *big.Int) (*types.Transaction, *big.Int, error) {
+func (self *Account) TransferERC721(initialCharge bool, c clipool.Client, tokenContractAddr common.Address, tokenRecipient *Account, tokenId *big.Int) (*types.Transaction, *big.Int, error) {
 	ctx := context.Background()
 
 	self.mutex.Lock()
@@ -684,7 +684,7 @@ func (self *Account) TransferERC721(initialCharge bool, c *client.Client, tokenC
 	return tx, gasPrice, nil
 }
 
-func (self *Account) AddMinter(c *client.Client, minterCandidate *Account, smartContractAddr common.Address) (*types.Transaction, error) {
+func (self *Account) AddMinter(c clipool.Client, minterCandidate *Account, smartContractAddr common.Address) (*types.Transaction, error) {
 	ctx := context.Background()
 
 	self.mutex.Lock()

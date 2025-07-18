@@ -11,7 +11,6 @@ import (
 	"github.com/kaiachain/kaia-load-tester/klayslave/account"
 	"github.com/kaiachain/kaia-load-tester/klayslave/clipool"
 	"github.com/kaiachain/kaia/blockchain/types"
-	"github.com/kaiachain/kaia/client"
 	"github.com/myzhan/boomer"
 )
 
@@ -31,9 +30,9 @@ func Init(accs []*account.Account, endpoint string, gp *big.Int) {
 	endPoint = endpoint
 
 	cliCreate := func() interface{} {
-		c, err := client.Dial(endPoint)
+		c, err := clipool.NewClientMux(endPoint, clipool.ClientTypeKaia)
 		if err != nil {
-			log.Fatalf("Failed to connect RPC: %v", err)
+			log.Fatalf("[TransferSignedWithCheck] Failed to connect to %s, err=%v", endPoint, err)
 		}
 		return c
 	}
@@ -71,7 +70,7 @@ func doubleUnlock(to *account.Account, from *account.Account) {
 	}
 }
 
-func TransferAndCheck(cli *client.Client, to *account.Account, from *account.Account, value *big.Int) error {
+func TransferAndCheck(cli *clipool.ClientMux, to *account.Account, from *account.Account, value *big.Int) error {
 	ctx := context.Background()
 
 	doubleLock(to, from)
@@ -143,7 +142,7 @@ func TransferAndCheck(cli *client.Client, to *account.Account, from *account.Acc
 }
 
 func Run() {
-	cli := cliPool.Alloc().(*client.Client)
+	cli := cliPool.Alloc().(*clipool.ClientMux)
 
 	from := accGrp[rand.Int()%nAcc]
 	to := accGrp[rand.Int()%nAcc]

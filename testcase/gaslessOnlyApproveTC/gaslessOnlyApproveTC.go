@@ -7,7 +7,6 @@ import (
 
 	"github.com/kaiachain/kaia-load-tester/klayslave/account"
 	"github.com/kaiachain/kaia-load-tester/klayslave/clipool"
-	"github.com/kaiachain/kaia/client"
 	"github.com/myzhan/boomer"
 )
 
@@ -30,9 +29,9 @@ func Init(accs []*account.Account, endpoint string, gp *big.Int) {
 	endPoint = endpoint
 
 	cliCreate := func() interface{} {
-		c, err := client.Dial(endPoint)
+		c, err := clipool.NewClientMux(endpoint, clipool.ClientTypeKaia)
 		if err != nil {
-			log.Fatalf("Failed to connect RPC: %v", err)
+			log.Fatalf("[GaslessOnlyApprove] Failed to connect to %s, err=%v", endPoint, err)
 		}
 		return c
 	}
@@ -47,7 +46,7 @@ func Init(accs []*account.Account, endpoint string, gp *big.Int) {
 }
 
 func Run() {
-	cli := cliPool.Alloc().(*client.Client)
+	cli := cliPool.Alloc().(*clipool.ClientMux)
 
 	from := accGrp[rand.Int()%nAcc]
 	testRecordName := "TransferNewGaslessApproveTx" + " to " + endPoint

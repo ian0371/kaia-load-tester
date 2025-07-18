@@ -18,7 +18,6 @@ import (
 	"github.com/kaiachain/kaia-load-tester/klayslave/clipool"
 	"github.com/kaiachain/kaia/accounts/abi/bind"
 	"github.com/kaiachain/kaia/blockchain/types"
-	"github.com/kaiachain/kaia/client"
 	"github.com/kaiachain/kaia/common"
 	"github.com/myzhan/boomer"
 )
@@ -64,7 +63,7 @@ func Init(accs []*account.Account, endpoint string, gp *big.Int) {
 		gasPrice = gp
 
 		cliCreate := func() interface{} {
-			c, err := client.Dial(endPoint)
+			c, err := clipool.NewClientMux(endpoint, clipool.ClientTypeKaia)
 			if err != nil {
 				log.Fatalf("[IOHeavy] Failed to connect to %s, err=%v", endPoint, err)
 			}
@@ -85,10 +84,10 @@ func Init(accs []*account.Account, endpoint string, gp *big.Int) {
 }
 
 func deployContract(coinbase *account.Account) {
-	conn, ok := cliPool.Alloc().(*client.Client)
+	conn, ok := cliPool.Alloc().(*clipool.ClientMux)
 	defer cliPool.Free(conn)
 	if !ok {
-		log.Fatal("[IOHeavy] conn is not client.Client")
+		log.Fatal("[IOHeavy] conn is not clipool.ClientMux")
 		return
 	}
 
@@ -187,7 +186,7 @@ func callFunc(target int) {
 	// Signature to distinguish txs
 	sig := atomic.AddInt64(&gSig, 1)
 
-	conn := cliPool.Alloc().(*client.Client)
+	conn := cliPool.Alloc().(*clipool.ClientMux)
 
 	fromAccount := accGrp[rand.Int()%nAcc]
 	from := fromAccount.GetKey()

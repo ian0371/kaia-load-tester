@@ -13,7 +13,6 @@ import (
 	"github.com/kaiachain/kaia/accounts/abi/bind"
 	"github.com/kaiachain/kaia/blockchain"
 	"github.com/kaiachain/kaia/blockchain/types"
-	"github.com/kaiachain/kaia/client"
 	"github.com/kaiachain/kaia/common"
 	"github.com/myzhan/boomer"
 )
@@ -39,9 +38,9 @@ func Init(accs []*account.Account, endpoint string, gp *big.Int) {
 	endPoint = endpoint
 
 	cliCreate := func() interface{} {
-		c, err := client.Dial(endPoint)
+		c, err := clipool.NewClientMux(endpoint, clipool.ClientTypeKaia)
 		if err != nil {
-			log.Fatalf("Failed to connect RPC: %v", err)
+			log.Fatalf("[CPUHeavy] Failed to connect to %s, err=%v", endPoint, err)
 		}
 		return c
 	}
@@ -58,7 +57,7 @@ func Init(accs []*account.Account, endpoint string, gp *big.Int) {
 }
 
 func deployContract(coinbase *account.Account, endPoint string) {
-	conn := cliPool.Alloc().(*client.Client)
+	conn := cliPool.Alloc().(*clipool.ClientMux)
 	defer cliPool.Free(conn)
 
 	auth := bind.NewKeyedTransactor(coinbase.GetKey())
@@ -106,7 +105,7 @@ func deployContract(coinbase *account.Account, endPoint string) {
 }
 
 func Run() {
-	conn := cliPool.Alloc().(*client.Client)
+	conn := cliPool.Alloc().(*clipool.ClientMux)
 
 	fromAccount := accGrp[rand.Int()%nAcc]
 	from := fromAccount.GetKey()
@@ -151,7 +150,7 @@ func Run() {
 }
 
 func RunSingle() (tx *types.Transaction, err error) {
-	conn := cliPool.Alloc().(*client.Client)
+	conn := cliPool.Alloc().(*clipool.ClientMux)
 	defer cliPool.Free(conn)
 
 	fromAccount := accGrp[rand.Int()%nAcc]
@@ -177,7 +176,7 @@ func RunSingle() (tx *types.Transaction, err error) {
 // CheckResult returns true and nil error, if expected results are observed.
 // Otherewise returns false and error.
 func CheckResult() (result bool, err error) {
-	conn := cliPool.Alloc().(*client.Client)
+	conn := cliPool.Alloc().(*clipool.ClientMux)
 	defer cliPool.Free(conn)
 
 	fromAccount := accGrp[rand.Int()%nAcc]

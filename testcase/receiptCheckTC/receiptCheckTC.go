@@ -11,7 +11,6 @@ import (
 
 	"github.com/kaiachain/kaia-load-tester/klayslave/account"
 	"github.com/kaiachain/kaia-load-tester/klayslave/clipool"
-	"github.com/kaiachain/kaia/client"
 	"github.com/kaiachain/kaia/common"
 	"github.com/myzhan/boomer"
 )
@@ -45,9 +44,9 @@ func Init(accs []*account.Account, endpoint string, gp *big.Int) {
 	endPoint = endpoint
 
 	cliCreate := func() interface{} {
-		c, err := client.Dial(endPoint)
+		c, err := clipool.NewClientMux(endPoint, clipool.ClientTypeKaia)
 		if err != nil {
-			log.Fatalf("Failed to connect RPC: %v", err)
+			log.Fatalf("[ReceiptCheck] Failed to connect to %s, err=%v", endPoint, err)
 		}
 		return c
 	}
@@ -85,7 +84,7 @@ func getHash() common.Hash {
 }
 
 func RunSendTx() {
-	cli := cliPool.Alloc().(*client.Client)
+	cli := cliPool.Alloc().(*clipool.ClientMux)
 
 	from := accGrp[rand.Int()%nAcc]
 	to := accGrp[rand.Int()%nAcc]
@@ -105,7 +104,7 @@ func RunSendTx() {
 }
 
 func RunSendTxSingle() {
-	cli := cliPool.Alloc().(*client.Client)
+	cli := cliPool.Alloc().(*clipool.ClientMux)
 
 	from := accGrp[rand.Int()%nAcc]
 	from.GetNonceFromBlock(cli)
@@ -130,7 +129,7 @@ var (
 )
 
 func RunReadTx() {
-	cli := cliPool.Alloc().(*client.Client)
+	cli := cliPool.Alloc().(*clipool.ClientMux)
 
 	ctx := context.Background()
 	hash := getHash()

@@ -176,6 +176,34 @@ func (m *ClientMux) TransactionReceipt(ctx context.Context, txHash common.Hash) 
 	return nil, ErrNoClientSet
 }
 
+// TransactionReceiptRpcOutput implements Client interface
+func (m *ClientMux) TransactionReceiptRpcOutput(ctx context.Context, txHash common.Hash) (map[string]interface{}, error) {
+	switch m.clientType {
+	case ClientTypeKaia:
+		return m.kaiaClient.TransactionReceiptRpcOutput(ctx, txHash)
+	case ClientTypeEthereum:
+		// For Ethereum, we need to convert the receipt to RPC output format
+		ethReceipt, err := m.ethereumClient.TransactionReceipt(ctx, ethcommon.Hash(txHash))
+		if err != nil {
+			return nil, err
+		}
+		// Convert to map format similar to Kaia's RPC output
+		result := map[string]interface{}{
+			"transactionHash":   ethReceipt.TxHash.Hex(),
+			"transactionIndex":  ethReceipt.TransactionIndex,
+			"blockHash":         ethReceipt.BlockHash.Hex(),
+			"blockNumber":       ethReceipt.BlockNumber,
+			"cumulativeGasUsed": ethReceipt.CumulativeGasUsed,
+			"gasUsed":           ethReceipt.GasUsed,
+			"contractAddress":   ethReceipt.ContractAddress.Hex(),
+			"logs":              ethReceipt.Logs,
+			"status":            ethReceipt.Status,
+		}
+		return result, nil
+	}
+	return nil, ErrNoClientSet
+}
+
 // TransactionByHash implements Client interface
 func (m *ClientMux) TransactionByHash(ctx context.Context, txHash any) (any, bool, error) {
 	switch m.clientType {
@@ -196,6 +224,17 @@ func (m *ClientMux) CodeAt(ctx context.Context, account common.Address, blockNum
 		return m.kaiaClient.CodeAt(ctx, account, blockNumber)
 	case ClientTypeEthereum:
 		return m.ethereumClient.CodeAt(ctx, ethcommon.Address(account), blockNumber)
+	}
+	return nil, ErrNoClientSet
+}
+
+// StorageAt implements Client interface
+func (m *ClientMux) StorageAt(ctx context.Context, account common.Address, key common.Hash, blockNumber *big.Int) ([]byte, error) {
+	switch m.clientType {
+	case ClientTypeKaia:
+		return m.kaiaClient.StorageAt(ctx, account, key, blockNumber)
+	case ClientTypeEthereum:
+		return m.ethereumClient.StorageAt(ctx, ethcommon.Address(account), ethcommon.Hash(key), blockNumber)
 	}
 	return nil, ErrNoClientSet
 }

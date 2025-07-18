@@ -12,7 +12,6 @@ import (
 	"github.com/kaiachain/kaia-load-tester/klayslave/account"
 	"github.com/kaiachain/kaia-load-tester/klayslave/clipool"
 	"github.com/kaiachain/kaia/blockchain/types"
-	"github.com/kaiachain/kaia/client"
 	"github.com/myzhan/boomer"
 )
 
@@ -47,7 +46,7 @@ func Init(accs []*account.Account, endpoint string, gp *big.Int) {
 		endPoint = endpoint
 
 		cliCreate := func() interface{} {
-			c, err := client.Dial(endPoint)
+			c, err := clipool.NewClientMux(endpoint, clipool.ClientTypeKaia)
 			if err != nil {
 				log.Fatalf("[Analytic] Failed to connect to %s, err=%v", endPoint, err)
 			}
@@ -95,7 +94,7 @@ func Run() {
 // QueryTotalTxVal calculates the sum of transaction's values in the latest 30 blocks.
 func QueryTotalTxVal() {
 	ctx := context.Background()
-	conn := cliPool.Alloc().(*client.Client)
+	conn := cliPool.Alloc().(*clipool.ClientMux)
 	msg := "analytic/QueryTotalTxVal to " + endPoint
 
 	// Get the latest block
@@ -164,7 +163,7 @@ func sumUpValues(txs types.Transactions) *big.Int {
 // QueryLargestTxVal finds the largest transaction value in the latest 30 blocks.
 func QueryLargestTxVal() {
 	ctx := context.Background()
-	conn := cliPool.Alloc().(*client.Client)
+	conn := cliPool.Alloc().(*clipool.ClientMux)
 	msg := "analytic/QueryLargestTxVal to " + endPoint
 
 	// Get the latest block
@@ -241,7 +240,7 @@ func QueryLargestAccBal() {
 	targetAddr := accGrp[rand.Int()%nAcc].GetAddress()
 
 	ctx := context.Background()
-	conn := cliPool.Alloc().(*client.Client)
+	conn := cliPool.Alloc().(*clipool.ClientMux)
 
 	// Get the latest block to obtain the block number
 	start := boomer.Now()

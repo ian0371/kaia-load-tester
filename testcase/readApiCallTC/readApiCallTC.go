@@ -49,9 +49,9 @@ func Init(accs []*account.Account, ep string, gp *big.Int) {
 	endPoint = ep
 
 	cliCreate := func() interface{} {
-		c, err := rpc.Dial(endPoint)
+		c, err := clipool.NewClientMux(endPoint, clipool.ClientTypeKaia)
 		if err != nil {
-			log.Fatalf("Failed to connect RPC: %v", err)
+			log.Fatalf("[ReadApiCall] Failed to connect to %s, err=%v", endPoint, err)
 		}
 		return c
 	}

@@ -16,7 +16,6 @@ import (
 	"github.com/kaiachain/kaia-load-tester/klayslave/clipool"
 	"github.com/kaiachain/kaia/accounts/abi/bind"
 	"github.com/kaiachain/kaia/blockchain/types"
-	"github.com/kaiachain/kaia/client"
 	"github.com/kaiachain/kaia/common"
 	"github.com/myzhan/boomer"
 	"golang.org/x/crypto/sha3"
@@ -53,9 +52,9 @@ func Init(accs []*account.Account, ep string, gp *big.Int) {
 	gasPrice = gp
 	endPoint = ep
 	cliCreate := func() interface{} {
-		c, err := client.Dial(endPoint)
+		c, err := clipool.NewClientMux(endPoint, clipool.ClientTypeKaia)
 		if err != nil {
-			log.Fatalf("Failed to connect RPC: %v", err)
+			log.Fatalf("[ReadApiCallContract] Failed to connect to %s, err=%v", endPoint, err)
 		}
 		return c
 	}
@@ -71,7 +70,7 @@ func Init(accs []*account.Account, ep string, gp *big.Int) {
 }
 
 func deployContract(coinbase *account.Account, endPoint string) {
-	conn := cliPool.Alloc().(*client.Client)
+	conn := cliPool.Alloc().(*clipool.ClientMux)
 	defer cliPool.Free(conn)
 
 	auth := bind.NewKeyedTransactor(coinbase.GetKey())
@@ -124,7 +123,7 @@ func setAnswerVariables() {
 	retValOfStorageAt = big.NewInt(4)
 	for {
 		ctx := context.Background()
-		cli := cliPool.Alloc().(*client.Client)
+		cli := cliPool.Alloc().(*clipool.ClientMux)
 
 		fromAccount := accGrp[rand.Int()%nAcc]
 		callMsg := kaia.CallMsg{
@@ -147,7 +146,7 @@ func setAnswerVariables() {
 	}
 }
 
-func sendBoomerEvent(tcName string, logString string, elapsed int64, cli *client.Client, err error) {
+func sendBoomerEvent(tcName string, logString string, elapsed int64, cli *clipool.ClientMux, err error) {
 	if err == nil {
 		boomer.Events.Publish("request_success", "http", tcName+" to "+endPoint, elapsed, int64(10))
 		cliPool.Free(cli)
@@ -160,7 +159,7 @@ func sendBoomerEvent(tcName string, logString string, elapsed int64, cli *client
 
 func GetStorageAt() {
 	ctx := context.Background()
-	cli := cliPool.Alloc().(*client.Client)
+	cli := cliPool.Alloc().(*clipool.ClientMux)
 
 	start := boomer.Now()
 	ret, err := cli.StorageAt(ctx, contractAddr, common.Hash{}, nil)
@@ -173,7 +172,7 @@ func GetStorageAt() {
 }
 
 func Call() {
-	cli := cliPool.Alloc().(*client.Client)
+	cli := cliPool.Alloc().(*clipool.ClientMux)
 
 	fromAccount := accGrp[rand.Int()%nAcc]
 	var callopts bind.CallOpts
@@ -192,7 +191,7 @@ func Call() {
 
 func EstimateGas() {
 	ctx := context.Background()
-	cli := cliPool.Alloc().(*client.Client)
+	cli := cliPool.Alloc().(*clipool.ClientMux)
 
 	fromAccount := accGrp[rand.Int()%nAcc]
 	callMsg := kaia.CallMsg{
